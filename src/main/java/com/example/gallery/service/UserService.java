@@ -10,19 +10,37 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
     private final UserRepository userRepository;
 
     @Transactional
     public User createUser(User user) {
+        log.info("Creating user: {}", user.getUsername());
         validateUser(user);
-        if (userRepository.findById(user.getId()).isPresent())
+        if (userRepository.findById(user.getId()).isPresent()) {
+            log.warn("Duplicate user id: {}", user.getId());
             throw new DuplicateEntityException("User with id " + user.getId() + " already exists",
                     "Use a free ID or update the existing user");
-        return userRepository.save(user);
+        }
+        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+            log.warn("Duplicate username: {}", user.getUsername());
+            throw new DuplicateEntityException("Username '" + user.getUsername() + "' already exists",
+                    "Choose another username");
+        }
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            log.warn("Duplicate email: {}", user.getEmail());
+            throw new DuplicateEntityException("Email '" + user.getEmail() + "' already exists",
+                    "Choose another email");
+        }
+        User saved = userRepository.save(user);
+        log.info("User created successfully: {}", saved.getUsername());
+        return saved;
     }
 
     public Optional<User> getUser(Long id) {
@@ -46,11 +64,15 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
+        log.info("Deleting user with id: {}", id);
         validateId(id);
-        if (userRepository.findById(id).isEmpty())
+        if (userRepository.findById(id).isEmpty()) {
+            log.error("User not found for deletion, id: {}", id);
             throw new EntityNotFoundException("User not found",
                     "Nothing to delete: user with ID " + id + " does not exist");
+        }
         userRepository.deleteById(id);
+        log.info("User deleted successfully, id: {}", id);
     }
 
     private void validateUser(User user) {

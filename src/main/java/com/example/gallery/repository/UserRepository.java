@@ -13,6 +13,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
     @EntityGraph(attributePaths = {"tickets", "reviews"})
+    Optional<User> findByEmail(String email);
+
+    @EntityGraph(attributePaths = {"tickets", "reviews"})
     @Override
     Optional<User> findById(Long id);
 }

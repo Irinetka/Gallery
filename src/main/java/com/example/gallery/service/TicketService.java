@@ -15,20 +15,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 @RequiredArgsConstructor
 public class TicketService {
+
+    private static final Logger log = LoggerFactory.getLogger(TicketService.class);
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
     private final ExhibitionRepository exhibitionRepository;
 
     @Transactional
     public Ticket createTicket(Ticket ticket) {
+        log.info("Creating ticket for exhibition id: {}", ticket.getExhibition().getId());
         validateTicket(ticket);
-        if (ticketRepository.findById(ticket.getId()).isPresent())
+        if (ticketRepository.findById(ticket.getId()).isPresent()) {
+            log.warn("Duplicate ticket id: {}", ticket.getId());
             throw new DuplicateEntityException("Ticket with id " + ticket.getId() + " already exists",
                     "Choose a free ticket ID");
+        }
         User visitor = userRepository.findById(ticket.getVisitor().getId())
                 .orElseThrow(() -> new EntityNotFoundException("Visitor not found",
                         "The user with this ID does not exist"));
@@ -37,7 +43,9 @@ public class TicketService {
                         "Tickets can be sold only for existing exhibitions"));
         ticket.setVisitor(visitor);
         ticket.setExhibition(exhibition);
-        return ticketRepository.save(ticket);
+        Ticket saved = ticketRepository.save(ticket);
+        log.info("Ticket created with id: {}", saved.getId());
+        return saved;
     }
 
     public Optional<Ticket> getTicket(Long id) {
@@ -83,11 +91,15 @@ public class TicketService {
 
     @Transactional
     public void deleteTicket(Long id) {
+        log.info("Deleting ticket with id: {}", id);
         validateId(id);
-        if (ticketRepository.findById(id).isEmpty())
+        if (ticketRepository.findById(id).isEmpty()) {
+            log.error("Ticket not found for deletion, id: {}", id);
             throw new EntityNotFoundException("Ticket not found",
                     "Nothing to delete: ticket with ID " + id + " does not exist");
+        }
         ticketRepository.deleteById(id);
+        log.info("Ticket deleted successfully, id: {}", id);
     }
 
     private void validateTicket(Ticket ticket) {

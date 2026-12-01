@@ -29,8 +29,8 @@ public abstract class User {
     @Column(nullable = false, length = 100)
     private String email;
 
+    @JsonIgnore // Оставляем как было, пароль не должен уходить в ответе
     @Column(nullable = false, length = 100)
-    @JsonIgnore
     private String password;
 
     @Column(nullable = false, length = 20, insertable = false, updatable = false)
@@ -39,11 +39,9 @@ public abstract class User {
     @Column(name = "full_name", length = 100)
     private String fullName;
 
-
     @OneToMany(mappedBy = "visitor", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
     private Set<Ticket> tickets = new HashSet<>();
-
 
     @OneToMany(mappedBy = "visitor", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore

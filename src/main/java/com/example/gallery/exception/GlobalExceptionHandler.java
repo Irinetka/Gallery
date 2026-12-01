@@ -9,9 +9,13 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // Общий формат JSON-ответа об ошибке
     private ResponseEntity<Map<String, Object>> buildBody(HttpStatus status, String message,
@@ -26,57 +30,58 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
-    // 400 Bad Request — некорректные входные данные
-    @ExceptionHandler(ValidationException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(ValidationException ex) {
-        return buildBody(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.getHint(), "ValidationException");
-    }
+        @ExceptionHandler(ValidationException.class)
+        public ResponseEntity<Map<String, Object>> handleValidation(ValidationException ex) {
+            log.warn("Validation error: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.getHint(), "ValidationException");
+        }
 
-    // 404 Not Found — объект отсутствует в базе
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNotFound(EntityNotFoundException ex) {
-        return buildBody(HttpStatus.NOT_FOUND, ex.getMessage(), ex.getHint(), "EntityNotFoundException");
-    }
+        @ExceptionHandler(EntityNotFoundException.class)
+        public ResponseEntity<Map<String, Object>> handleNotFound(EntityNotFoundException ex) {
+            log.warn("Entity not found: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.NOT_FOUND, ex.getMessage(), ex.getHint(), "EntityNotFoundException");
+        }
 
-    // 422 Unprocessable Entity — нарушено бизнес-правило
-    @ExceptionHandler(BusinessRuleException.class)
-    public ResponseEntity<Map<String, Object>> handleBusinessRule(BusinessRuleException ex) {
-        return buildBody(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), ex.getHint(), "BusinessRuleException");
-    }
+        @ExceptionHandler(BusinessRuleException.class)
+        public ResponseEntity<Map<String, Object>> handleBusinessRule(BusinessRuleException ex) {
+            log.warn("Business rule violated: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), ex.getHint(), "BusinessRuleException");
+        }
 
-    // 401 Unauthorized — неверный логин/пароль
-    @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<Map<String, Object>> handleCredentials(InvalidCredentialsException ex) {
-        return buildBody(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex.getHint(), "InvalidCredentialsException");
-    }
+        @ExceptionHandler(InvalidCredentialsException.class)
+        public ResponseEntity<Map<String, Object>> handleCredentials(InvalidCredentialsException ex) {
+            log.warn("Invalid credentials: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex.getHint(), "InvalidCredentialsException");
+        }
 
-    // 409 Conflict — дубликат (id или username уже занят)
-    @ExceptionHandler(DuplicateEntityException.class)
-    public ResponseEntity<Map<String, Object>> handleDuplicate(DuplicateEntityException ex) {
-        return buildBody(HttpStatus.CONFLICT, ex.getMessage(), ex.getHint(), "DuplicateEntityException");
-    }
+        @ExceptionHandler(DuplicateEntityException.class)
+        public ResponseEntity<Map<String, Object>> handleDuplicate(DuplicateEntityException ex) {
+            log.warn("Duplicate entity: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.CONFLICT, ex.getMessage(), ex.getHint(), "DuplicateEntityException");
+        }
 
-    // 403 Forbidden — недостаточно прав
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
-        return buildBody(HttpStatus.FORBIDDEN, ex.getMessage(), ex.getHint(), "AccessDeniedException");
-    }
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+            log.warn("Access denied: {} | Hint: {}", ex.getMessage(), ex.getHint());
+            return buildBody(HttpStatus.FORBIDDEN, ex.getMessage(), ex.getHint(), "AccessDeniedException");
+        }
 
-    // Отдельная обработка исключения Spring Security
-    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleSpringAccessDenied(
-            org.springframework.security.access.AccessDeniedException ex) {
-        return buildBody(HttpStatus.FORBIDDEN, "Access denied by Spring Security",
-                "Check your role permissions or authenticate again",
-                "SpringAccessDeniedException");
-    }
+        @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+        public ResponseEntity<Map<String, Object>> handleSpringAccessDenied(
+                org.springframework.security.access.AccessDeniedException ex) {
+            log.warn("Spring Security access denied: {}", ex.getMessage());
+            return buildBody(HttpStatus.FORBIDDEN,
+                    "Access denied by Spring Security",
+                    "Check your role permissions or authenticate again",
+                    "SpringAccessDeniedException");
+        }
 
-    // Фолбэк: любая непредвиденная ошибка — без «голого» стектрейса клиенту
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
-        return buildBody(HttpStatus.INTERNAL_SERVER_ERROR,
-               "Unexpected server error: " + ex.getMessage(),
-                "Try again later or contact the administrator",
-                ex.getClass().getSimpleName());
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+            log.error("Unexpected error", ex);
+            return buildBody(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unexpected server error: " + ex.getMessage(),
+                    "Try again later or contact the administrator",
+                    ex.getClass().getSimpleName());
+        }
     }
-}

@@ -1,10 +1,14 @@
 package com.example.gallery.controller;
 
 import com.example.gallery.exception.EntityNotFoundException;
+import com.example.gallery.models.AdminUser;
+import com.example.gallery.models.CustomerUser;
+import com.example.gallery.models.ManagerUser;
 import com.example.gallery.models.User;
 import com.example.gallery.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -29,8 +33,22 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<User> create(@RequestBody User user) {
-        return ResponseEntity.ok(userService.createUser(user));
+    public ResponseEntity<User> create(@RequestBody UserRequest request) {
+        User userToCreate;
+
+        // В зависимости от роли создаем конкретный подкласс
+        switch (request.role()) {
+            case ADMIN -> userToCreate = new AdminUser(
+                    request.id(), request.username(), request.email(), request.password());
+            case MANAGER -> userToCreate = new ManagerUser(
+                    request.id(), request.username(), request.email(), request.password(),
+                    request.fullName(), request.specialization());
+            default -> userToCreate = new CustomerUser(
+                    request.id(), request.username(), request.email(), request.password(),
+                    request.fullName());
+        }
+
+        return ResponseEntity.ok(userService.createUser(userToCreate));
     }
 
     @PutMapping("/{id}")
@@ -38,6 +56,7 @@ public class UserController {
         return ResponseEntity.ok(userService.update(id, user));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         userService.deleteUser(id);
