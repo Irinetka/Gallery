@@ -42,11 +42,11 @@ class CategoryServiceTest {
 
     @Test
     void testCreateCategoryDuplicateId() {
-        categoryService.createCategory(new Category(1L, "Painting"));
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(new Category(1L, "Painting")));
+        Category existing = new Category(2L, "Painting");
+        // Сначала настраиваем моки
+        when(categoryRepository.findById(2L)).thenReturn(Optional.of(existing));
 
-        Category duplicate = new Category(1L, "Graphics");
-
+        Category duplicate = new Category(2L, "Graphics");
         assertThrows(GalleryException.class, () -> categoryService.createCategory(duplicate));
     }
 

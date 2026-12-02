@@ -42,11 +42,11 @@ class AuthorServiceTest {
 
     @Test
     void testCreateAuthorDuplicateId() {
-        authorService.createAuthor(new Author(1L, "Aivazovsky Ivan"));
-        when(authorRepository.findById(1L)).thenReturn(Optional.of(new Author(1L, "Aivazovsky Ivan")));
+        Author existing = new Author(1L, "Aivazovsky Ivan");
+        // Сначала настраиваем моки
+        when(authorRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         Author duplicate = new Author(1L, "Vasnetsov Viktor");
-
         assertThrows(GalleryException.class, () -> authorService.createAuthor(duplicate));
     }
 
