@@ -6,11 +6,13 @@ on:
       - master
       - lab1-gallery
       - lab3-gallery
+      - lab4-gallery
   pull_request:
     branches:
       - master
       - lab1-gallery
       - lab3-gallery
+      - lab4-gallery
 
 jobs:
   test:
