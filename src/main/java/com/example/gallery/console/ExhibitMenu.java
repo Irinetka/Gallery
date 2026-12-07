@@ -6,6 +6,8 @@ import com.example.gallery.models.Exhibit;
 import com.example.gallery.service.AuthorService;
 import com.example.gallery.service.CategoryService;
 import com.example.gallery.service.ExhibitService;
+import com.example.gallery.exception.*;
+
 import java.util.List;
 
 public class ExhibitMenu {
@@ -54,8 +56,34 @@ public class ExhibitMenu {
                     case "0" -> { return; }
                     default -> System.out.println("Unknown command.");
                 }
+            } catch (ValidationException e) {
+                System.out.println("DATA ERROR: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
+            } catch (EntityNotFoundException e) {
+                System.out.println("NOT FOUND: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
+            } catch (DuplicateEntityException e) {
+                System.out.println("DUPLICATE: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
+            } catch (BusinessRuleException e) {
+                System.out.println("RULE VIOLATION: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
+            } catch (InvalidCredentialsException e) {
+                System.out.println("LOGIN FAILED: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
+            } catch (AccessDeniedException e) {
+                System.out.println("ACCESS DENIED: " + e.getMessage());
+                System.out.println("How to fix: " + e.getHint());
+                console.pause();
             } catch (IllegalArgumentException | IllegalStateException e) {
-                System.out.println("Error: " + e.getMessage());
+                // Фолбэк для не-собственных исключений (например, DateTimeParseException при вводе даты)
+                System.out.println("Unexpected error: " + e.getMessage());
+                System.out.println("How to fix: check the input format and try again.");
                 console.pause();
             }
         }
@@ -76,7 +104,7 @@ public class ExhibitMenu {
 
     private void search() {
         String query = console.readString("Search query: ");
-        List<Exhibit> exhibits = exhibitService.searchExhibits(query);
+        List<Exhibit> exhibits = exhibitService.searchExhibitsWithMultithreading(query);
         System.out.println();
         System.out.println("Search results");
         if (exhibits.isEmpty()) {
@@ -143,7 +171,14 @@ public class ExhibitMenu {
         console.pause();
     }
 
+    // ПРОВЕРКА ПРАВ: только Admin и Manager могут создавать экспонаты
     private void create() {
+        if (!session.getCurrentUser().canManageExhibits()) {
+            System.out.println("Access denied. Only Admin and Manager can create exhibits.");
+            console.pause();
+            return;
+        }
+
         Long id = console.readLong("New exhibit ID: ");
         String title = console.readNonBlankString("Title: ");
         String inventoryNumber = console.readString("Inventory number: ");
@@ -187,11 +222,17 @@ public class ExhibitMenu {
         System.out.println();
         System.out.println("Exhibit");
         printExhibit(exhibit);
-        System.out.println("Reviews: " + exhibit.getReviews().size());
         console.pause();
     }
 
+    // ПРОВЕРКА ПРАВ: только Admin и Manager могут удалять экспонаты
     private void delete() {
+        if (!session.getCurrentUser().canManageExhibits()) {
+            System.out.println("Access denied. Only Admin and Manager can delete exhibits.");
+            console.pause();
+            return;
+        }
+
         Long id = console.readLong("Exhibit ID: ");
         exhibitService.deleteExhibit(id);
         System.out.println("Exhibit deleted.");

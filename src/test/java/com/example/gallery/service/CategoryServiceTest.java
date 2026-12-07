@@ -1,28 +1,38 @@
 package com.example.gallery.service;
 
+import com.example.gallery.exception.GalleryException;
 import com.example.gallery.models.Category;
 import com.example.gallery.repository.CategoryRepository;
-import com.example.gallery.repository.InMemoryCategoryRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+/**
+ * Тесты для CategoryService.
+ * Использует @SpringBootTest + Mockito (без подключения к БД).
+ */
+@SpringBootTest
 class CategoryServiceTest {
-    private CategoryRepository categoryRepository;
-    private CategoryService categoryService;
 
-    @BeforeEach
-    void setUp() {
-        categoryRepository = new InMemoryCategoryRepository();
-        categoryService = new CategoryService(categoryRepository);
-    }
+    @Mock
+    private CategoryRepository categoryRepository;
+
+    @InjectMocks
+    private CategoryService categoryService;
 
     @Test
     void testCreateCategorySuccess() {
         Category category = new Category(1L, "Painting");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
+        when(categoryRepository.save(category)).thenReturn(category);
+
         Category created = categoryService.createCategory(category);
 
         assertNotNull(created);
@@ -32,42 +42,43 @@ class CategoryServiceTest {
 
     @Test
     void testCreateCategoryDuplicateId() {
-        categoryService.createCategory(new Category(1L, "Painting"));
+        Category existing = new Category(2L, "Painting");
+        // Сначала настраиваем моки
+        when(categoryRepository.findById(2L)).thenReturn(Optional.of(existing));
 
-        Category duplicate = new Category(1L, "Graphics");
-
-        assertThrows(IllegalStateException.class, () -> categoryService.createCategory(duplicate));
+        Category duplicate = new Category(2L, "Graphics");
+        assertThrows(GalleryException.class, () -> categoryService.createCategory(duplicate));
     }
 
     @Test
     void testCreateCategoryNull() {
-        assertThrows(IllegalArgumentException.class, () -> categoryService.createCategory(null));
+        assertThrows(GalleryException.class, () -> categoryService.createCategory(null));
     }
 
     @Test
     void testCreateCategoryInvalidId() {
         Category category = new Category(-1L, "Painting");
 
-        assertThrows(IllegalArgumentException.class, () -> categoryService.createCategory(category));
+        assertThrows(GalleryException.class, () -> categoryService.createCategory(category));
     }
 
     @Test
     void testCreateCategoryEmptyName() {
         Category category = new Category(1L, "");
 
-        assertThrows(IllegalArgumentException.class, () -> categoryService.createCategory(category));
+        assertThrows(GalleryException.class, () -> categoryService.createCategory(category));
     }
 
     @Test
     void testCreateCategoryBlankName() {
         Category category = new Category(1L, "   ");
 
-        assertThrows(IllegalArgumentException.class, () -> categoryService.createCategory(category));
+        assertThrows(GalleryException.class, () -> categoryService.createCategory(category));
     }
 
     @Test
     void testGetCategorySuccess() {
-        categoryService.createCategory(new Category(1L, "Painting"));
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(new Category(1L, "Painting")));
 
         Category found = categoryService.getCategory(1L).orElse(null);
 
@@ -77,6 +88,8 @@ class CategoryServiceTest {
 
     @Test
     void testGetCategoryNotFound() {
+        when(categoryRepository.findById(999L)).thenReturn(Optional.empty());
+
         Category found = categoryService.getCategory(999L).orElse(null);
 
         assertNull(found);
@@ -84,14 +97,16 @@ class CategoryServiceTest {
 
     @Test
     void testGetCategoryInvalidId() {
-        assertThrows(IllegalArgumentException.class, () -> categoryService.getCategory(-1L));
+        assertThrows(GalleryException.class, () -> categoryService.getCategory(-1L));
     }
 
     @Test
     void testShowCategories() {
-        categoryService.createCategory(new Category(1L, "Painting"));
-        categoryService.createCategory(new Category(2L, "Graphics"));
-        categoryService.createCategory(new Category(3L, "Sculpture"));
+        when(categoryRepository.findAll()).thenReturn(List.of(
+                new Category(1L, "Painting"),
+                new Category(2L, "Graphics"),
+                new Category(3L, "Sculpture")
+        ));
 
         List<Category> categories = categoryService.showCategories();
 
@@ -100,6 +115,8 @@ class CategoryServiceTest {
 
     @Test
     void testShowCategoriesEmpty() {
+        when(categoryRepository.findAll()).thenReturn(List.of());
+
         List<Category> categories = categoryService.showCategories();
 
         assertTrue(categories.isEmpty());
@@ -107,20 +124,22 @@ class CategoryServiceTest {
 
     @Test
     void testDeleteCategorySuccess() {
-        categoryService.createCategory(new Category(1L, "Painting"));
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(new Category(1L, "Painting")));
 
         categoryService.deleteCategory(1L);
 
-        assertTrue(categoryService.getCategory(1L).isEmpty());
+        verify(categoryRepository, times(1)).deleteById(1L);
     }
 
     @Test
     void testDeleteCategoryNotFound() {
-        assertThrows(IllegalArgumentException.class, () -> categoryService.deleteCategory(999L));
+        when(categoryRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(GalleryException.class, () -> categoryService.deleteCategory(999L));
     }
 
     @Test
     void testDeleteCategoryInvalidId() {
-        assertThrows(IllegalArgumentException.class, () -> categoryService.deleteCategory(-1L));
+        assertThrows(GalleryException.class, () -> categoryService.deleteCategory(-1L));
     }
 }
