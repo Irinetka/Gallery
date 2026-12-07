@@ -32,10 +32,10 @@ public class Exhibition {
     @Column(name = "place", nullable = false, length = 150)
     private String location;
 
-    @Column(name = "start_date", nullable = false)
+    @Column(name = "start_date", nullable = true)
     private LocalDate startDate;
 
-    @Column(name = "end_date", nullable = false)
+    @Column(name = "end_date", nullable = true)
     private LocalDate endDate;
 
     @ManyToMany

@@ -21,7 +21,7 @@ public class UserService {
 
     @Transactional
     public User createUser(User user) {
-        validateUser(user);  // ← сначала проверка на null
+        validateUser(user);
         log.info("Creating user: {}", user.getUsername());
         if (userRepository.findById(user.getId()).isPresent()) {
             log.warn("Duplicate user id: {}", user.getId());

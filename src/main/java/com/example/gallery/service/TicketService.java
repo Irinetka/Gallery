@@ -28,8 +28,8 @@ public class TicketService {
 
     @Transactional
     public Ticket createTicket(Ticket ticket) {
-        log.info("Creating ticket for exhibition id: {}", ticket.getExhibition().getId());
         validateTicket(ticket);
+        log.info("Creating ticket for exhibition id: {}", ticket.getExhibition().getId());
         if (ticketRepository.findById(ticket.getId()).isPresent()) {
             log.warn("Duplicate ticket id: {}", ticket.getId());
             throw new DuplicateEntityException("Ticket with id " + ticket.getId() + " already exists",

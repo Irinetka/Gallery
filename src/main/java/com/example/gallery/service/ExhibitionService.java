@@ -70,15 +70,21 @@ public class ExhibitionService {
 
     @Transactional
     public Exhibition update(Long id, Exhibition exhibition) {
-        validateId(id);
         Exhibition existing = exhibitionRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Exhibition not found",
-                        "Check the exhibition ID; it may have been deleted"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Exhibition not found", "Check the exhibition ID; it may have been deleted"));
+
         if (exhibition.getTitle() != null) existing.setTitle(exhibition.getTitle());
         if (exhibition.getType() != null) existing.setType(exhibition.getType());
         if (exhibition.getLocation() != null) existing.setLocation(exhibition.getLocation());
         if (exhibition.getStartDate() != null) existing.setStartDate(exhibition.getStartDate());
         if (exhibition.getEndDate() != null) existing.setEndDate(exhibition.getEndDate());
+
+        if (exhibition.getTags() != null) {
+            existing.getTags().clear();  // Очистить старые теги
+            existing.getTags().addAll(exhibition.getTags());  // Добавить новые
+        }
+
         return exhibitionRepository.save(existing);
     }
 

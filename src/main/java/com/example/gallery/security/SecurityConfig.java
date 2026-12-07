@@ -19,17 +19,40 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // === ДОБАВИТЬ ЭТИ СТРОКИ ===
+                        // Swagger — публично
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**", "/swagger-resources/**",
                                 "/webjars/**").permitAll()
-                        // ============================
+
+                        // Аутентификация — публично
                         .requestMatchers("/api/auth/**").permitAll()
+
+                        // === ЭКСПОНАТЫ: ADMIN, MANAGER ===
                         .requestMatchers(HttpMethod.DELETE, "/api/exhibits/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/exhibits/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/exhibits/**").hasAnyRole("ADMIN", "MANAGER")
+
+                        // === ВЫСТАВКИ: ADMIN, MANAGER ===
+                        .requestMatchers(HttpMethod.DELETE, "/api/exhibitions/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/exhibitions/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/exhibitions/**").hasAnyRole("ADMIN", "MANAGER")
+
+                        // === БИЛЕТЫ: только ADMIN и CUSTOMER (MANAGER исключён) ===
+                        .requestMatchers(HttpMethod.POST, "/api/tickets/**").hasAnyRole("ADMIN", "CUSTOMER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/tickets/**").authenticated()
+
+                        // === ОТЗЫВЫ: ADMIN и CUSTOMER (MANAGER исключён) ===
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/**").hasAnyRole("ADMIN", "CUSTOMER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").authenticated()
+
+                        // === ПОЛЬЗОВАТЕЛИ: только ADMIN ===
+                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+
+                        // === АДМИН-ПУТЬ ===
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/manager/**").hasAnyRole("ADMIN", "MANAGER")
+
+                        // Все остальные /api/** — любой залогиненный
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )

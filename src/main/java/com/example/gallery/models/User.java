@@ -2,6 +2,8 @@ package com.example.gallery.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -9,6 +11,12 @@ import lombok.Setter;
 import java.util.HashSet;
 import java.util.Set;
 
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "role")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = AdminUser.class, name = "ADMIN"),
+        @JsonSubTypes.Type(value = ManagerUser.class, name = "MANAGER"),
+        @JsonSubTypes.Type(value = CustomerUser.class, name = "CUSTOMER")
+})
 @Entity
 @Table(name = "users")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -16,7 +24,7 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
-@JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "fieldHandler"})
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler", "fieldHandler" })
 public abstract class User {
 
     @Id
